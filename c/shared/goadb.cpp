@@ -34,6 +34,8 @@ std::string GOADB::scan(std::istream &s, const GOADBStateTable &action,
             cls = 2;
         } else if ((nameType == uvName) && (c == ',')) {
             cls = 2;
+            // Whitespace after a list separator is not a field boundary.
+            s >> std::ws;
         } else {
             cls = 3;
         }

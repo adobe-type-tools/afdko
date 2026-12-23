@@ -253,7 +253,7 @@ Lines beginning with `#` are comments and are also ignored.
 The first field is the final glyph name to be used in the output font.
 The second field is the ‘friendly’ name used in the source font data. 
 The third field is a Unicode value, specified in the form `uniXXXX` or `uXXXX[XX]` (see [note](#unicode_note)). 
-One may specify more than one Unicode value for a glyph by giving a comma separated list of values, for example: `uni0020,uni00A0`. 
+One may specify more than one Unicode value for a glyph by giving a comma-separated list of values. Whitespace after a comma is optional: `uni0020,uni00A0` and `uni0020, uni00A0` are equivalent.
 The `XXXX` hexadecimal values *must* be either numerals (0-9) or uppercase letters. Values containing lowercase letters will be ignored. 
 The source font is not required to have any glyphs that are named in the `GlyphOrderAndAliasDB` file.
 
