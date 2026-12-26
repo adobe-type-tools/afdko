@@ -87,7 +87,8 @@ enum {
     CFW_NO_WIDTH_OPT =           1 << 14,
     CFW_NO_HINT_WARNINGS =       1 << 15,
     CFW_ORDER_BY_GOADB =         1 << 16,
-    CFW_NO_NOTDEF_OK =           1 << 17
+    CFW_NO_NOTDEF_OK =           1 << 17,
+    CFW_GOADB_FINAL_NAMES =      1 << 18 /* Glyphs already have GOADB final names */
 };
 
 /* If the CFW_PRESERVE_GLYPH_ORDER bit is not set, glyphs are accumulated and

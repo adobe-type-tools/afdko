@@ -197,14 +197,17 @@ const char *GOADB::getUVOverrideName(const char *gname) {
     return NULL;
 }
 
-int32_t GOADB::getFinalAndOrder(const char *gname, const char **fin) {
+int32_t GOADB::getFinalAndOrder(const char *gname, const char **fin,
+                                bool isFinal) {
     *fin = gname;
     // Put glyphs that aren't found at the end
     int32_t order = std::numeric_limits<int32_t>::max();
 
-    auto i = aliasMap.find(*fin);
-    if (i != aliasMap.end()) {
-        *fin = i->second.c_str();
+    if (!isFinal) {
+        auto i = aliasMap.find(*fin);
+        if (i != aliasMap.end()) {
+            *fin = i->second.c_str();
+        }
     }
 
     auto j = finalMap.find(*fin);

@@ -1553,8 +1553,9 @@ static void orderCIDKeyedGlyphs(controlCtx h, bool has_notdef) {
 static bool glyphLT(cfwCtx g, abfGlyphInfo *a, abfGlyphInfo *b) {
     if (g->flags & CFW_ORDER_BY_GOADB) {
         const char *_;
-        uint32_t oa = g->goadb->getFinalAndOrder(a->gname.ptr, &_);
-        uint32_t ob = g->goadb->getFinalAndOrder(b->gname.ptr, &_);
+        bool isFinal = (g->flags & CFW_GOADB_FINAL_NAMES) != 0;
+        uint32_t oa = g->goadb->getFinalAndOrder(a->gname.ptr, &_, isFinal);
+        uint32_t ob = g->goadb->getFinalAndOrder(b->gname.ptr, &_, isFinal);
         if (oa != ob)
             return oa < ob;
         if (oa == std::numeric_limits<int32_t>::max()) {
