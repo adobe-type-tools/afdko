@@ -944,7 +944,10 @@ static void resetGlyphs(txCtx h) {
 
 /* Begin font set. */
 static void cff_BegSet(txCtx h) {
-    if (cfwBegSet(h->cfw.ctx, h->cfw.flags))
+    long flags = h->cfw.flags;
+    if (h->flags & SUBSET_RENAME_OPT)
+        flags |= CFW_GOADB_FINAL_NAMES;
+    if (cfwBegSet(h->cfw.ctx, flags))
         fatal(h, NULL);
 }
 

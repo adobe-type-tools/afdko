@@ -1735,6 +1735,30 @@ def test_ufo_version_zero_major_bug1769():
     assert minor_value == '500', f"versionMinor should be '500', got '{minor_value}'"
 
 
+@pytest.mark.parametrize('goadb, args, expected', [
+    ('GlyphOrderAndAliasDB', [],
+     [('.notdef', '500'), ('zero', '600'), ('a', '700'), ('zero.l', '800')]),
+    ('GlyphOrderAndAliasDB', ['-gr'],
+     [('.notdef', '500'), ('zero.S', '600'), ('a', '700'), ('zero', '800')]),
+    ('GlyphOrderAndAliasDB_swap', [],
+     [('.notdef', '500'), ('a', '800'), ('zero.S', '600'), ('zero', '700')]),
+])
+def test_goadb_order_name_collision_bug1864(goadb, args, expected):
+    """
+    Glyphs must follow the GOADB row order when the source name of one row
+    is also the final name of another row. Each glyph in the source font has
+    a different advance width, so the widths identify the source glyphs.
+    """
+    input_path = get_input_path('bug1864/font.ufo')
+    goadb_path = get_input_path(f'bug1864/{goadb}')
+    output_path = get_temp_file_path()
+    subprocess.check_call(_tool_cmd('-cff', '-std', '-gf', goadb_path, *args,
+                                    '-go', '-o', output_path, input_path))
+    output = subprocess.check_output(_tool_cmd('-mtx', output_path), text=True)
+    assert re.findall(r'^glyph\[\d+\] {([^,]+),[^,]+,(\d+),', output,
+                      re.M) == expected
+
+
 # ---------------------------------
 # Backwards Compatibility Tests
 # ---------------------------------

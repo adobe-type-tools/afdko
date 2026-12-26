@@ -84,7 +84,8 @@ class GOADB {
     const char *getFinalGlyphName(const char *gname);
     const char *getSrcGlyphName(const char *gname);
     const char *getUVOverrideName(const char *gname);
-    int32_t getFinalAndOrder(const char *gname, const char **fin);
+    int32_t getFinalAndOrder(const char *gname, const char **fin,
+                             bool isFinal = false);
 
  protected:
     /* Next state table */
