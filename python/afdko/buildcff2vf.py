@@ -14,10 +14,13 @@ import sys
 
 from fontTools import varLib
 from fontTools.cffLib.specializer import commandsToProgram
-from fontTools.designspaceLib import DesignSpaceDocument
+from fontTools.designspaceLib import (BaseDocReader, DesignSpaceDocument,
+                                      DesignSpaceDocumentError)
+from fontTools.misc import etree as ET
 from fontTools.misc.fixedTools import otRound
 from fontTools.misc.psCharStrings import T2OutlineExtractor, T2CharString
 from fontTools.ttLib import TTFont
+from fontTools.ttx import guessFileType
 from fontTools.varLib.cff import (CFF2CharStringMergePen,
                                   VarLibCFFPointTypeMergeError)
 
@@ -453,6 +456,57 @@ def import_stat_override(tt_font, stat_file_path):
     tt_font.importXML(stat_file_path)
 
 
+class _DesignSpaceReader(BaseDocReader):
+    def read(self):
+        # fontTools also accepts these elements under an unrelated root.
+        if self.root.tag != 'designspace':
+            raise DesignSpaceDocumentError("Expected a designspace root.")
+        super().read()
+
+
+def _load_designspace(path_str):
+    valid_path = validate_path(path_str)
+    err_msg = f"'{path_str}' is not a valid designspace file."
+    try:
+        designspace = DesignSpaceDocument.fromfile(
+            valid_path, readerClass=_DesignSpaceReader
+        )
+    except (DesignSpaceDocumentError, ET.ParseError, OSError,
+            AttributeError, LookupError, TypeError, ValueError) as exc:
+        raise argparse.ArgumentTypeError(err_msg) from exc
+    if (not designspace.axes or not designspace.sources or
+            any(not (src.filename or '').strip()
+                for src in designspace.sources)):
+        raise argparse.ArgumentTypeError(err_msg)
+    return designspace
+
+
+def _check_output(parser, options):
+    output = options.var_font_path
+    if not os.path.exists(output):
+        return
+
+    def is_output(path):
+        try:
+            return os.path.samefile(path, output)
+        except OSError as exc:
+            parser.error(f"Cannot compare output with '{path}': {exc}")
+
+    if is_output(options.design_space_path):
+        parser.error("Output cannot be the same as the designspace file.")
+    if options.include_glyphs_path and is_output(options.include_glyphs_path):
+        parser.error("Output cannot be the same as the glyph list.")
+    for source in options.designspace.sources:
+        path = os.path.normpath(source.path)
+        # A UFO can be absent. varLib uses its compiled counterpart only
+        # when the source itself is not a recognized font.
+        compiled = otfFinder(path)
+        if ((os.path.exists(path) and is_output(path)) or
+                (os.path.exists(compiled) and is_output(compiled) and
+                 guessFileType(path) is None)):
+            parser.error("Output cannot be the same as a source font.")
+
+
 def get_options(args):
     parser = argparse.ArgumentParser(
         formatter_class=argparse.RawTextHelpFormatter,
@@ -475,8 +529,8 @@ def get_options(args):
         '-d',
         '--designspace',
         metavar='PATH',
-        dest='design_space_path',
-        type=validate_path,
+        dest='designspace',
+        type=_load_designspace,
         help='path to design space file',
         required=True
     )
@@ -518,10 +572,13 @@ def get_options(args):
         'glyph names should be included from which source fonts.'
     )
     options = parser.parse_args(args)
+    options.design_space_path = options.designspace.path
 
     if not options.var_font_path:
         var_font_path = f'{os.path.splitext(options.design_space_path)[0]}.otf'
         options.var_font_path = var_font_path
+
+    _check_output(parser, options)
 
     if not options.verbose:
         level = PROGRESS_LEVEL
@@ -540,7 +597,7 @@ def main(args=None):
     if os.path.exists(options.var_font_path):
         os.remove(options.var_font_path)
 
-    designspace = DesignSpaceDocument.fromfile(options.design_space_path)
+    designspace = options.designspace
     ds_data = varLib.load_designspace(designspace)
     master_fonts = varLib.load_masters(designspace, otfFinder)
     logger.progress("Reading source fonts...")
