@@ -4,6 +4,7 @@ import os
 import pytest
 import subprocess
 
+from defcon import Font
 from fontTools.misc.xmlWriter import XMLWriter
 from fontTools.cffLib import CFFFontSet
 from fontTools.ttLib import TTFont
@@ -473,6 +474,24 @@ def test_otf(zones, stems, all_stems):
 # ---
 # UFO
 # ---
+
+
+def test_ufo_stray_point(tmp_path):
+    path = str(tmp_path / "stray.ufo")
+    font = Font()
+    glyph = font.newGlyph("L")
+    pen = glyph.getPen()
+    pen.moveTo((0, 0))
+    pen.lineTo((100, 0))
+    pen.lineTo((100, 100))
+    pen.closePath()
+    pen.moveTo((50, 50))
+    pen.endPath()
+    font.save(path)
+
+    ufo = UFOFontData(path, False, True)
+    with pytest.raises(FontParseError, match="Glyph 'L'.*single point"):
+        ufo.convertToGlyphData("L", False, False, True)
 
 
 def test_incomplete_glyphorder():

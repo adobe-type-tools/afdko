@@ -396,6 +396,12 @@ class UFOFontData:
         )
         if skip:
             return None
+        # A move without a following segment leaves an empty subpath.
+        if any(not path for path in glyph.subpaths):
+            raise FontParseError(
+                f"Glyph '{name}' cannot be hinted: remove the single point "
+                "contour before hinting."
+            )
         return glyph
 
     def updateFromGlyph(self, glyph: glyphData, name: str) -> None:
